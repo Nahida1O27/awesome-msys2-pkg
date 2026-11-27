@@ -1,0 +1,30 @@
+_realname=realtime-tex
+pkgbase=mypkg-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-mypkg-${_realname}")
+pkgver=0.0.8
+pkgrel=1
+pkgdesc="Realtime TeX: re-typesets only the paragraph you edit in ~1 ms with an unmodified LuaTeX. Exact, embeddable"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64') #'clangarm64')
+url='https://github.com/HenryXiaoYang/realtime-tex'
+msys2_documentation_url='https://github.com/HenryXiaoYang/realtime-tex/tree/main/docs'
+msys2_changelog_url='https://github.com/HenryXiaoYang/realtime-tex/blob/main/CHANGELOG.md'
+msys2_repository_url='https://github.com/HenryXiaoYang/realtime-tex'
+msys2_issue_tracker_url='https://github.com/HenryXiaoYang/realtime-tex/issues'
+license=('MIT')
+source=("${msys2_repository_url}/releases/download/v${pkgver}/rtex-x86_64-pc-windows-msvc.zip")
+sha256sums=('b36a2e5abc6216301d180d7b800b1dbbb34672b04946d0b25d227ce6f9590e54')
+b2sums=('d18985c507546713ff36b69023a356a8beb7e78324b43a3bdeb02a90f85629acacd703b3b22668750bea16482852c93ac4ee714eca145b7c90472d0e1f1f2958')
+noextract=('rtex-x86_64-pc-windows-msvc.zip')
+
+package() {
+  unzip rtex-x86_64-pc-windows-msvc.zip -d "${pkgdir}${MINGW_PREFIX}"
+  cd "${pkgdir}${MINGW_PREFIX}"
+  mv -v rtex-0.0.8-x86_64-pc-windows-msvc/* .
+  rm -rf rtex-0.0.8-x86_64-pc-windows-msvc
+  mv lib/rtex_core.dll bin/rtex_core.dll
+  mkdir -p share/doc/${_realname}
+  mkdir -p share/licenses/${_realname}
+  mv *.md -t share/doc/${_realname}/
+  mv LICENSE share/licenses/${_realname}/LICENSE
+}
