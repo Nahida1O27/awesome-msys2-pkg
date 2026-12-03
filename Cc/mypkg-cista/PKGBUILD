@@ -1,0 +1,61 @@
+_realname=cista
+pkgbase=mypkg-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-mypkg-${_realname}")
+pkgver=0.16
+pkgrel=1
+pkgdesc="Simple C++ Serialization & Reflection"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64' 'clangarm64')
+url='https://cista.rocks/'
+# https://repology.org/project/cista/versions
+msys2_references=()
+msys2_documentation_url='https://github.com/felixguendling/cista/wiki'
+msys2_repository_url='https://github.com/felixguendling/cista'
+msys2_issue_tracker_url='https://github.com/felixguendling/cista/issues'
+license=('MIT')
+makedepends=(
+  "${MINGW_PACKAGE_PREFIX}-cc"
+  "${MINGW_PACKAGE_PREFIX}-cmake"
+  "${MINGW_PACKAGE_PREFIX}-ninja"
+)
+source=("${msys2_repository_url}/archive/v${pkgver}/v${pkgver}.tar.gz"
+        "${msys2_repository_url}/releases/download/v${pkgver}/cista.h")
+sha256sums=('55832c0e723568bd3abdfd70e7ba4dca777dfaada63f4da74f325f868f95694e'
+            '33c2c9ecf86c16808fd7f578d36b09ae77ae81601d754311ff73d46d22213be9')
+b2sums=('f06ef0883e88c3262f9c182aa4661ea086461ecdb0ae5eee452605c72ab5a0ced69693bca7fa1877ac138a589e67c79a302077285ef4bcb94a39bee4e8d5bccd'
+        '161fa4be74015117f832392c72f6d7ecb53d27b62e6c71befe119e0beed9d14754449796d44ffd80e419fbf8853ba4e5473e3e3d285867c4a7b26996230c22ef')
+
+_cmake_opts=(
+  -GNinja
+  -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}"
+
+  -DCISTA_INSTALL=ON
+
+  -S "${_realname}-${pkgver}"
+)
+
+build() {
+  if check_option "debug" "n"; then
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      "${_cmake_opts[@]}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build-${MSYSTEM}
+  cp cista.h "${pkgdir}${MINGW_PREFIX}/include/cista/cista.h"
+
+  install -Dm644 "${srcdir}/${_realname}-${pkgver}/LICENSE" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"
+  install -Dm644 \
+    -t ${pkgdir}${MINGW_PREFIX}/share/doc/${_realname}/ \
+    ${srcdir}/${_realname}-${pkgver}/README.md
+}
