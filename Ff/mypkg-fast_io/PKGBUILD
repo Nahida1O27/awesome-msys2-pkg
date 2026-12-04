@@ -1,0 +1,63 @@
+_realname=fast_io
+pkgbase=mypkg-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-mypkg-${_realname}")
+pkgver=20261204
+pkgrel=1
+pkgdesc="Freestanding fast input/output for C++20"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64' 'clangarm64')
+url='https://fastio.pages.dev/'
+# https://repology.org/project/fastio/versions
+msys2_references=(
+  'vcpkg: fastio'
+)
+msys2_documentation_url='https://github.com/trcrsired/fast_io_docs'
+msys2_repository_url='https://github.com/cppfastio/fast_io'
+msys2_issue_tracker_url='https://github.com/cppfastio/fast_io/issues'
+license=('ATL')
+makedepends=(
+  "${MINGW_PACKAGE_PREFIX}-cc"
+  "${MINGW_PACKAGE_PREFIX}-cmake"
+  "${MINGW_PACKAGE_PREFIX}-ninja"
+)
+source=("${msys2_repository_url}/archive/refs/heads/main.zip")
+sha256sums=('f8a209dd8481a2032683506c40d3d0f904c44423a1c4bb6bc5507e3531b31c24')
+b2sums=('e080317eaf862b3edb522c4722b1a00e5bf07c480297c99bcb23ba3fa150f3c7d97fb4b10149e68838ecbea62b279cb7fb2f1dd80376ce4f63dc6591992ea616')
+
+prepare() {
+  cd "${srcdir}"
+  mv ${_realname}-main ${_realname}
+}
+
+_cmake_opts=(
+  -GNinja
+  -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}"
+
+  -S "${_realname}"
+)
+
+build() {
+  if check_option "debug" "n"; then
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      "${_cmake_opts[@]}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build-${MSYSTEM}
+
+  install -Dm644 "${srcdir}/${_realname}"/license* \
+    -t "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/"
+  install -Dm644 \
+    -t ${pkgdir}${MINGW_PREFIX}/share/doc/${_realname}/ \
+    ${srcdir}/${_realname}/readme.md \
+    ${srcdir}/${_realname}/support.md
+}
