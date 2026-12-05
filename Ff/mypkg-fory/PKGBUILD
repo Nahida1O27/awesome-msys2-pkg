@@ -1,0 +1,68 @@
+_realname=fory
+pkgbase=mypkg-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-mypkg-${_realname}")
+pkgver=1.7.8
+pkgrel=1
+pkgdesc="一个面向原生领域对象、Schema IDL 和跨语言数据交换的高性能多语言序列化框架"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64' 'clangarm64')
+url='https://fory.apache.org/'
+msys2_documentation_url='https://fory.apache.org/zh-CN/docs/introduction/'
+msys2_repository_url='https://github.com/apache/fory'
+msys2_issue_tracker_url='https://github.com/apache/fory/issues'
+license=('Apache-2.0')
+makedepends=(
+  "${MINGW_PACKAGE_PREFIX}-cc"
+  "${MINGW_PACKAGE_PREFIX}-cmake"
+  "${MINGW_PACKAGE_PREFIX}-ninja"
+)
+checkdepends=("${MINGW_PACKAGE_PREFIX}-gtest")
+source=("${msys2_repository_url}/archive/v${pkgver}/v${pkgver}.tar.gz")
+sha256sums=('5988c43d29a28fe826f824df8fa5b12596a99cc2a81c19fb9980839b1bbf9d2f')
+b2sums=('f87a2f210ab2094b753e0ba981d399b26413d5c73a8b6a5570433283bfffbb41f159e2fb6091e63cc83d6e76e5945355f1824fc4ed45a390d684c62766db3b48')
+
+_cmake_opts=(
+  -GNinja
+  -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}"
+
+  -S "${_realname}-${pkgver}/cpp"
+)
+
+build() {
+  if check_option "debug" "n"; then
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  msg2 "Building static library"
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      "${_cmake_opts[@]}" \
+      -DFORY_BUILD_STATIC=ON \
+      -DFORY_BUILD_SHARED=OFF \
+      -B "build-${MSYSTEM}-static"
+  cmake --build "build-${MSYSTEM}-static"
+}
+
+check() {
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      "${_cmake_opts[@]}" \
+      -DFORY_BUILD_TESTS=ON \
+      -B "build-${MSYSTEM}-static"
+  cmake --build "build-${MSYSTEM}-static"
+  ctest "build-${MSYSTEM}-static"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build-${MSYSTEM}-static
+
+  install -Dm644 -t "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}" \
+    "${_realname}-${pkgver}/LICENSE" \
+    "${_realname}-${pkgver}/NOTICE"
+  install -Dm644 -t "${pkgdir}${MINGW_PREFIX}/share/doc/${_realname}" \
+    "${_realname}-${pkgver}/README.md" \
+    "${_realname}-${pkgver}/SECURITY.md"
+  install -Dm644 "${_realname}-${pkgver}/cpp/README.md" "${pkgdir}${MINGW_PREFIX}/share/doc/${_realname}/cpp/README.md"
+}
