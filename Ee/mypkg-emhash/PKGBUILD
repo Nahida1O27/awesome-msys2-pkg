@@ -1,0 +1,65 @@
+_realname=emhash
+pkgbase=mypkg-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-mypkg-${_realname}")
+pkgver=1.3.0
+pkgrel=1
+pkgdesc="Fast and memory efficient c++ flat hash table/map/set"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64' 'clangarm64')
+url='https://github.com/ktprime/emhash'
+# https://repology.org/project/emhash/versions
+msys2_references=(
+  'xrepo: emhash'
+)
+msys2_documentation_url='https://github.com/ktprime/emhash/tree/master/docs'
+msys2_changelog_url='https://github.com/ktprime/emhash/tree/master/CHANGELOG.md'
+msys2_repository_url='https://github.com/ktprime/emhash'
+msys2_issue_tracker_url='https://github.com/ktprime/emhash/issues'
+license=('MIT')
+makedepends=(
+  "${MINGW_PACKAGE_PREFIX}-cc"
+  "${MINGW_PACKAGE_PREFIX}-cmake"
+  "${MINGW_PACKAGE_PREFIX}-ninja"
+)
+source=("${msys2_repository_url}/archive/v${pkgver}/v${pkgver}.tar.gz"
+        "${msys2_repository_url}/releases/download/v${pkgver}/emhash.hpp")
+sha256sums=('94327989a23eb6027d81b267c607a0a5c62d47deb0db3eb22cbdc580a165ba74'
+            'ff1b937b3b217d3ed71a8167afbfd958a6cd4312f13f9664389418706a58667a')
+b2sums=('968d60af1597c848f1be503b0902d462c30a9062e022124b6fea9436e41113610ad1ec27194ca90232a30128abbd9954cc427110365c2e9312b4ce9462260c29'
+        'eb7d427307a0a58a2cf3d735d6e6fc3b8c25f32f582b0c9898ed2b94acb1a2ff7ab8e1798cd320853e7bfb93d5e2826407ee30abde10800f33d98050105897c2')
+
+_cmake_opts=(
+  -GNinja
+  -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}"
+
+  -DWITH_EXAMPLES=OFF
+  -DWITH_TESTS=OFF
+
+  -S "${_realname}-${pkgver}"
+)
+
+build() {
+  if check_option "debug" "n"; then
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      "${_cmake_opts[@]}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build-${MSYSTEM}
+  install -vDm644 ../emhash.hpp "${pkgdir}${MINGW_PREFIX}/include/${_realname}/emhash.hpp"
+
+  install -vDm644 "${srcdir}/${_realname}-${pkgver}/LICENSE" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"
+  install -vDm644 \
+    -t ${pkgdir}${MINGW_PREFIX}/share/doc/${_realname}/ \
+    ${srcdir}/${_realname}-${pkgver}/README.md
+}
