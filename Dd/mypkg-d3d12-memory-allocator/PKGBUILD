@@ -1,0 +1,79 @@
+_realname=d3d12-memory-allocator
+pkgbase=mypkg-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-mypkg-${_realname}")
+pkgver=3.3.1
+pkgrel=1
+pkgdesc="Easy to integrate memory allocation library for Direct3D 12"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64' 'clangarm64')
+url='https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator'
+msys2_documentation_url='https://gpuopen-librariesandsdks.github.io/D3D12MemoryAllocator/html/'
+msys2_changelog_url='https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator/tree/master/CHANGELOG.md'
+msys2_repository_url='https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator'
+msys2_issue_tracker_url='https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator/issues'
+license=('MIT')
+makedepends=(
+  "${MINGW_PACKAGE_PREFIX}-cc"
+  "${MINGW_PACKAGE_PREFIX}-cmake"
+  "${MINGW_PACKAGE_PREFIX}-ninja"
+)
+source=("${msys2_repository_url}/archive/v${pkgver}/v${pkgver}.tar.gz")
+sha256sums=('64cdadb72f45b2ab61423d86d1617beb9285f9225e907bed8e4dca460d751a6c')
+b2sums=('8d4cef0caf776b9eb6882dce39fb1d482b310664b5c219fda7e7f5f057d9d43f97c0ef67356afd85b83ccf4d150b8731444d61b152fdb293d6c657ab9d331024')
+
+apply_patch_with_msg() {
+  for _patch in "$@"
+  do
+    msg2 "Applying $_patch"
+    patch -Nbp1 -i "${srcdir}/$_patch"
+  done
+}
+
+prepare() {
+  cd "${srcdir}"
+  mv D3D12MemoryAllocator-${pkgver} ${_realname}-${pkgver}
+}
+
+_cmake_opts=(
+  -GNinja
+  -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}"
+
+  -S "${_realname}-${pkgver}"
+)
+
+build() {
+  if check_option "debug" "n"; then
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  msg2 "Building static library"
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      "${_cmake_opts[@]}" \
+      -B "build-${MSYSTEM}-static"
+
+  cmake --build "build-${MSYSTEM}-static"
+
+  msg2 "Building dynamic library"
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      "${_cmake_opts[@]}" \
+      -DBUILD_SHARED_LIBS=ON \
+      -B "build-${MSYSTEM}-shared"
+  cmake --build "build-${MSYSTEM}-shared"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build-${MSYSTEM}-static
+  mv "${pkgdir}${MINGW_PREFIX}/share/cmake/D3D12MemoryAllocator" "${pkgdir}${MINGW_PREFIX}/share/cmake/D3D12MemoryAllocator-static"
+  DESTDIR="${pkgdir}" cmake --install build-${MSYSTEM}-shared
+  mv "${pkgdir}${MINGW_PREFIX}/share/cmake/D3D12MemoryAllocator" "${pkgdir}${MINGW_PREFIX}/share/cmake/D3D12MemoryAllocator-shared"
+
+  install -Dm644 "${srcdir}/${_realname}-${pkgver}"/{LICENSE.txt,NOTICES.txt} \
+    -t "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/"
+  install -Dm644 \
+    -t ${pkgdir}${MINGW_PREFIX}/share/doc/${_realname}/ \
+    ${srcdir}/${_realname}-${pkgver}/README.md
+}
