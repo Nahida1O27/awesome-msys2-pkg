@@ -1,0 +1,59 @@
+_realname=vulkan-memory-allocator
+pkgbase=mypkg-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-mypkg-${_realname}")
+pkgver=3.5.0
+pkgrel=1
+pkgdesc="Easy to integrate Vulkan memory allocation library"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64' 'clangarm64')
+url='https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator'
+msys2_documentation_url='https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/'
+msys2_changelog_url='https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/tree/master/CHANGELOG.md'
+msys2_repository_url='https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator'
+msys2_issue_tracker_url='https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/issues'
+license=('MIT')
+makedepends=(
+  "${MINGW_PACKAGE_PREFIX}-cc"
+  "${MINGW_PACKAGE_PREFIX}-cmake"
+  "${MINGW_PACKAGE_PREFIX}-ninja"
+)
+source=("${msys2_repository_url}/archive/v${pkgver}/v${pkgver}.tar.gz")
+sha256sums=('c5f3db848fca9cb9726b41f256cc3007773321fa92a86d1e0902e66474e8a9e3')
+b2sums=('c1c0005cac29616dac1fededf88c67e66856ff4523afe47111c52d2eae77747bb95c159fa81aa5f5263b6e8479bcd0715f99a11b80c759fad64d35a5c73e6297')
+
+prepare() {
+  cd "${srcdir}"
+  mv VulkanMemoryAllocator-${pkgver} ${_realname}-${pkgver}
+}
+
+_cmake_opts=(
+  -GNinja
+  -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}"
+
+  -S "${_realname}-${pkgver}"
+)
+
+build() {
+  if check_option "debug" "n"; then
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    _cmake_opts+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      "${_cmake_opts[@]}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build-${MSYSTEM}
+
+  install -Dm644 "${srcdir}/${_realname}-${pkgver}/LICENSE.txt" \
+    -t "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/"
+  install -Dm644 \
+    -t ${pkgdir}${MINGW_PREFIX}/share/doc/${_realname}/ \
+    ${srcdir}/${_realname}-${pkgver}/README.md
+}
